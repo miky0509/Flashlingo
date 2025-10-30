@@ -104,11 +104,13 @@ export const translations = {
     
     // Settings
     language: 'Language',
+    interfaceLanguage: 'Interface Language',
     theme: 'Theme',
     lightMode: 'Light Mode',
     darkMode: 'Dark Mode',
     studyTargetLanguage: 'Study Target Language',
     studyTargetLanguageDescription: 'Choose which language you want to learn with your flashcards',
+    enableCardChangeSound: 'Enable Card Change Sound',
     
     // Add these new timer and sound settings
     studySettings: 'Study Settings',
@@ -131,6 +133,14 @@ export const translations = {
     welcomeMessage4: 'Sigue tu progreso en cualquier lugar, incluso sin conexión. ¡Empecemos!',
     tapToContinue: 'Toca o desliza para continuar',
     
+    // Language Selection
+    selectLanguageToLearn: 'What language would you like to learn?',
+    selectLanguageToLearnDescription: 'Choose your target language to get started with FlashLingo',
+    english: 'English',
+    spanish: 'Spanish',
+    french: 'French',
+    continueWithLanguage: 'Continue',
+    
     // HomePage
     myFlashcards: 'My Flashcards',
     addFlashcard: 'Add Flashcard',
@@ -151,8 +161,12 @@ export const translations = {
     noFlashcardsFound: 'No flashcards found',
     
     // Import/Export
-    flashcardsImportedSuccessfully: 'Flashcards imported successfully!',
-    failedToImportFlashcards: 'Failed to import flashcards. Please check the file format.',
+    exportFlashcards: 'Export Flashcards',
+    importFlashcards: 'Import Flashcards',
+    backupRestore: 'Backup & Restore',
+    exportDescription: 'Download all your flashcards as a JSON backup file',
+    importDescription: 'Upload a previously exported JSON file to restore your flashcards',
+    selectFile: 'Select File',
     exportFlashcards: 'Export Flashcards',
     importFlashcards: 'Import Flashcards',
     backupRestore: 'Backup & Restore',
@@ -269,11 +283,13 @@ export const translations = {
     
     // Settings
     language: 'Idioma',
+    interfaceLanguage: 'Idioma de Interfaz',
     theme: 'Tema',
     lightMode: 'Modo Claro',
     darkMode: 'Modo Oscuro',
     studyTargetLanguage: 'Idioma de Estudio',
     studyTargetLanguageDescription: 'Elige qué idioma quieres aprender con tus tarjetas',
+    enableCardChangeSound: 'Habilitar Sonido de Cambio de Tarjeta',
     
     // Add these new timer and sound settings
     studySettings: 'Configuración de Estudio',
@@ -295,6 +311,14 @@ export const translations = {
     welcomeMessage3: 'Sigue tu progreso en cualquier lugar, incluso sin conexión. ¡Empecemos!',
     tapToContinue: 'Toca o desliza para continuar',
     
+    // Language Selection
+    selectLanguageToLearn: '¿Qué idioma te gustaría aprender?',
+    selectLanguageToLearnDescription: 'Elige tu idioma objetivo para comenzar con FlashLingo',
+    english: 'Inglés',
+    spanish: 'Español',
+    french: 'Francés',
+    continueWithLanguage: 'Continuar',
+    
     // HomePage
     myFlashcards: 'Mis Tarjetas',
     addFlashcard: 'Agregar Tarjeta',
@@ -315,6 +339,12 @@ export const translations = {
     noFlashcardsFound: 'No se encontraron tarjetas',
     
     // Import/Export
+    exportFlashcards: 'Exportar Tarjetas',
+    importFlashcards: 'Importar Tarjetas',
+    backupRestore: 'Respaldo y Restauración',
+    exportDescription: 'Descarga todas tus tarjetas como un archivo de respaldo JSON',
+    importDescription: 'Sube un archivo JSON previamente exportado para restaurar tus tarjetas',
+    selectFile: 'Seleccionar Archivo',
     flashcardsImportedSuccessfully: '¡Tarjetas importadas exitosamente!',
     failedToImportFlashcards: 'Error al importar tarjetas. Por favor verifica el formato del archivo.',
     

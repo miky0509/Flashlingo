@@ -3,6 +3,7 @@ import { useTranslation } from '../hooks/useTranslation';
 import { useAppContext } from '../context/AppContext';
 import { AlertTriangle, Download, Upload } from 'lucide-react';
 import { Flashcard } from '../types';
+import { ImageFetcher } from '../components/admin/ImageFetcher';
 
 const SettingsPage: React.FC = () => {
   const { t, language, changeLanguage } = useTranslation();
@@ -158,7 +159,7 @@ const SettingsPage: React.FC = () => {
         {/* Interface Language Settings */}
         <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm border border-neutral-200 dark:border-neutral-700 p-6">
           <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-100 mb-4">
-            Interface {t('language')}
+            {t('interfaceLanguage')}
           </h2>
           <div className="space-y-2">
             <label className="flex items-center">
@@ -261,6 +262,17 @@ const SettingsPage: React.FC = () => {
               </label>
             </div>
           </div>
+        </div>
+
+        {/* Image Management */}
+        <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm border border-neutral-200 dark:border-neutral-700 p-6">
+          <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-100 mb-4">
+            Image Management
+          </h2>
+          <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
+            Download images from Pexels for flashcards that don't have images yet.
+          </p>
+          <ImageFetcher />
         </div>
       </div>
     </div>

@@ -554,6 +554,10 @@ const SessionStudyCard: React.FC<SessionStudyCardProps> = ({
   // No special handling needed for image mode
 
   const showText = !(sessionMode === 'image' && !isFlipped);
+  
+  // In recognition mode (sessionMode === 'image'), hide non-target language word text
+  // Only show the word text if it's not recognition mode OR if it's the target language
+  const showWordText = sessionMode !== 'image' || showLearningLanguage;
 
   console.log('[DEBUG] render index', currentCardIndex, 'isFlipped', isFlipped, 'targetLang', studyTargetLanguage, 'word', word);
 
@@ -647,7 +651,7 @@ const SessionStudyCard: React.FC<SessionStudyCardProps> = ({
                 />
               </div>
             )}
-            {showText && (
+            {showText && showWordText && (
             <div className="text-center select-none">
               <h2 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 select-none truncate card-title">{word}</h2>
               </div>
@@ -680,7 +684,7 @@ const SessionStudyCard: React.FC<SessionStudyCardProps> = ({
               <span role="img" aria-label="slow">🐌</span>
             </button>
           </div>
-            {sentence && (
+            {sentence && sessionMode !== 'image' && (
             <div className="mt-4 text-center select-none flex flex-row items-center justify-center gap-2 sentence-container">
               <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-400 mb-1 sm:mb-2 select-none break-words">{showText ? sentence : ''}</p>
               <button

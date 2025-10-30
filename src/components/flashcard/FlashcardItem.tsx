@@ -195,7 +195,7 @@ const FlashcardItem: React.FC<FlashcardItemProps> = ({ flashcard, onSelect }) =>
           {/* Tap Hint */}
           <div className="mt-auto text-center pt-4 border-t border-neutral-100 dark:border-neutral-700">
             <div className="text-sm text-neutral-500 dark:text-neutral-400">
-               Tap to see {isFlipped ? 'English word' : 'Spanish translation'}
+               Tap to see {isFlipped ? 'English word' : `${targetLangName} translation`}
             </div>
           </div>
 

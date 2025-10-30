@@ -1,13 +1,27 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
+import LanguageSelectionScreen from './LanguageSelectionScreen';
 
 interface WelcomeScreenProps {
   onFinish: () => void;
 }
 
 const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onFinish }) => {
-  const { t } = useTranslation();
+  const { t, changeLanguage } = useTranslation();
   const [index, setIndex] = useState(0);
+  const [showLanguageSelection, setShowLanguageSelection] = useState(false);
+
+  // Detect device language and set UI language accordingly
+  useEffect(() => {
+    const deviceLanguage = navigator.language || navigator.languages?.[0] || 'en';
+    const languageCode = deviceLanguage.toLowerCase();
+    
+    if (languageCode.startsWith('es')) {
+      changeLanguage('es');
+    } else {
+      changeLanguage('en');
+    }
+  }, [changeLanguage]);
 
   const messages = [
     t('welcomeMessage1'),
@@ -20,9 +34,17 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onFinish }) => {
     if (index < messages.length - 1) {
       setIndex(idx => idx + 1);
     } else {
-      onFinish();
+      setShowLanguageSelection(true);
     }
-  }, [index, onFinish, messages.length]);
+  }, [index, messages.length]);
+
+  const handleLanguageSelected = useCallback(() => {
+    onFinish();
+  }, [onFinish]);
+
+  if (showLanguageSelection) {
+    return <LanguageSelectionScreen onLanguageSelected={handleLanguageSelected} />;
+  }
 
   return (
     <div

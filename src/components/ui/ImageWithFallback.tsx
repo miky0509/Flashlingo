@@ -28,8 +28,24 @@ const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   const handleError = () => {
     setIsLoading(false);
     if (!hasError && !retrySrc) {
-      // Intentar reemplazar espacios por guiones bajos y viceversa
-      let newSrc = src.includes(' ') ? src.replace(/ /g, '_') : src.replace(/_/g, ' ');
+      // Try different fallback strategies
+      let newSrc = src;
+      
+      // Strategy 1: Try the "Images app" subdirectory
+      if (src.includes('/images/flashcards/') && !src.includes('/Images app/')) {
+        newSrc = src.replace('/images/flashcards/', '/images/flashcards/Images app/');
+      }
+      // Strategy 2: Try without "Images app" subdirectory
+      else if (src.includes('/Images app/')) {
+        newSrc = src.replace('/Images app/', '/');
+      }
+      // Strategy 3: Try replacing spaces with underscores and vice versa
+      else if (src.includes(' ')) {
+        newSrc = src.replace(/ /g, '_');
+      } else if (src.includes('_')) {
+        newSrc = src.replace(/_/g, ' ');
+      }
+      
       if (newSrc !== src) {
         setRetrySrc(newSrc);
         return;
@@ -76,4 +92,4 @@ const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   );
 };
 
-export default ImageWithFallback; 
+export default ImageWithFallback;
