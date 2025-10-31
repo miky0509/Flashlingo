@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
 import { 
@@ -28,6 +28,8 @@ const FlashcardDetailPage: React.FC = () => {
   
   const [isFlipped, setIsFlipped] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isHolding, setIsHolding] = useState(false);
+  const holdTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const flashcard = getFlashcardById(id || '');
   
@@ -82,6 +84,40 @@ const FlashcardDetailPage: React.FC = () => {
   
   const handleEdit = () => {
     navigate(`/edit/${flashcard.id}`);
+  };
+
+  const handleMouseDown = (text: string, lang: string) => {
+    holdTimeoutRef.current = setTimeout(() => {
+      setIsHolding(true);
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = 0.5; // Slow speed
+      window.speechSynthesis.speak(utterance);
+      holdTimeoutRef.current = null; // Clear the timeout reference after execution
+    }, 500);
+  };
+
+  const handleMouseUp = (text: string, lang: string) => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+      
+      // If we cleared the timeout, it means we released before 500ms
+      // So play at normal speed
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      window.speechSynthesis.speak(utterance);
+    }
+    
+    setIsHolding(false);
+  };
+
+  const handleMouseLeave = () => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    setIsHolding(false);
   };
 
   const getCategories = () => {
@@ -142,13 +178,21 @@ const FlashcardDetailPage: React.FC = () => {
                    <div className="flex items-center justify-center mb-2 break-words">
                      <h2 className="text-2xl font-bold text-neutral-800 dark:text-neutral-100 mr-2">{flashcard.englishWord}</h2>
                      <button
+                       onMouseDown={(e) => {
+                         e.stopPropagation();
+                         handleMouseDown(flashcard.englishWord || '', 'en-US');
+                       }}
+                       onMouseUp={(e) => {
+                         e.stopPropagation();
+                         handleMouseUp(flashcard.englishWord || '', 'en-US');
+                       }}
                        onClick={(e) => {
                          e.stopPropagation();
-                         const utterance = new SpeechSynthesisUtterance(flashcard.englishWord || '');
-                         utterance.lang = 'en-US';
-                         window.speechSynthesis.speak(utterance);
                        }}
-                       className="p-2.5 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-colors duration-200"
+                       onMouseLeave={handleMouseLeave}
+                       className={`p-2.5 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-all duration-200 ${
+                         isHolding ? 'bg-orange-500/30 scale-110' : ''
+                       }`}
                        aria-label="Pronounce word"
                      >
                        <Volume2 size={26} className="text-sky-600" />
@@ -158,13 +202,21 @@ const FlashcardDetailPage: React.FC = () => {
                      <div className="flex items-center justify-center mb-2 break-words">
                        <p className="text-neutral-600 dark:text-neutral-300 italic mr-2">{flashcard.englishSentence || ''}</p>
                        <button
+                         onMouseDown={(e) => {
+                           e.stopPropagation();
+                           handleMouseDown(flashcard.englishSentence || '', 'en-US');
+                         }}
+                         onMouseUp={(e) => {
+                           e.stopPropagation();
+                           handleMouseUp(flashcard.englishSentence || '', 'en-US');
+                         }}
                          onClick={(e) => {
                            e.stopPropagation();
-                           const utterance = new SpeechSynthesisUtterance(flashcard.englishSentence || '');
-                           utterance.lang = 'en-US';
-                           window.speechSynthesis.speak(utterance);
                          }}
-                         className="p-2 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-colors duration-200"
+                         onMouseLeave={handleMouseLeave}
+                         className={`p-2 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-all duration-200 ${
+                           isHolding ? 'bg-orange-500/30 scale-110' : ''
+                         }`}
                          aria-label="Pronounce sentence"
                        >
                          <Volume2 size={22} className="text-sky-600" />
@@ -185,17 +237,29 @@ const FlashcardDetailPage: React.FC = () => {
                               {studyTargetLanguage === 'french' ? flashcard.frenchTranslation : flashcard.spanishTranslation}
                            </h2>
                            <button
-                             onClick={(e) => {
+                             onMouseDown={(e) => {
                                e.stopPropagation();
                                const text = studyTargetLanguage === 'french' ? flashcard.frenchTranslation : flashcard.spanishTranslation;
                                const lang = studyTargetLanguage === 'french' ? 'fr-FR' : 'es-ES';
                                if (text) {
-                                 const utterance = new SpeechSynthesisUtterance(text);
-                                 utterance.lang = lang;
-                                 window.speechSynthesis.speak(utterance);
+                                 handleMouseDown(text, lang);
                                }
                              }}
-                             className="p-2.5 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-colors duration-200"
+                             onMouseUp={(e) => {
+                               e.stopPropagation();
+                               const text = studyTargetLanguage === 'french' ? flashcard.frenchTranslation : flashcard.spanishTranslation;
+                               const lang = studyTargetLanguage === 'french' ? 'fr-FR' : 'es-ES';
+                               if (text) {
+                                 handleMouseUp(text, lang);
+                               }
+                             }}
+                             onClick={(e) => {
+                               e.stopPropagation();
+                             }}
+                             onMouseLeave={handleMouseLeave}
+                             className={`p-2.5 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-all duration-200 ${
+                               isHolding ? 'bg-orange-500/30 scale-110' : ''
+                             }`}
                              aria-label={`Pronounce ${studyTargetLanguage === 'french' ? 'French translation' : 'Spanish translation'}`}
                            >
                              <Volume2 size={26} className="text-sky-600" />
@@ -207,17 +271,29 @@ const FlashcardDetailPage: React.FC = () => {
                                 {studyTargetLanguage === 'french' ? flashcard.frenchSentence : flashcard.spanishSentence}
                              </p>
                              <button
-                               onClick={(e) => {
+                               onMouseDown={(e) => {
                                  e.stopPropagation();
                                  const text = studyTargetLanguage === 'french' ? flashcard.frenchSentence : flashcard.spanishSentence;
                                  const lang = studyTargetLanguage === 'french' ? 'fr-FR' : 'es-ES';
                                  if (text) {
-                                   const utterance = new SpeechSynthesisUtterance(text);
-                                   utterance.lang = lang;
-                                   window.speechSynthesis.speak(utterance);
+                                   handleMouseDown(text, lang);
                                  }
                                }}
-                               className="p-2 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-colors duration-200"
+                               onMouseUp={(e) => {
+                                 e.stopPropagation();
+                                 const text = studyTargetLanguage === 'french' ? flashcard.frenchSentence : flashcard.spanishSentence;
+                                 const lang = studyTargetLanguage === 'french' ? 'fr-FR' : 'es-ES';
+                                 if (text) {
+                                   handleMouseUp(text, lang);
+                                 }
+                               }}
+                               onClick={(e) => {
+                                 e.stopPropagation();
+                               }}
+                               onMouseLeave={handleMouseLeave}
+                               className={`p-2 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-all duration-200 ${
+                                 isHolding ? 'bg-orange-500/30 scale-110' : ''
+                               }`}
                                aria-label={`Pronounce ${studyTargetLanguage === 'french' ? 'French sentence' : 'Spanish sentence'}`}
                              >
                                <Volume2 size={22} className="text-sky-600" />

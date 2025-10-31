@@ -15,16 +15,20 @@ const FlashcardItem: React.FC<FlashcardItemProps> = ({ flashcard, onSelect }) =>
   const { toggleFavorite, deleteFlashcard, categories, studyTargetLanguage } = useAppContext();
   const navigate = useNavigate();
   
+  // State for managing press and hold
+  const [isHolding, setIsHolding] = React.useState(false);
+  const holdTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  
   const handleFlip = () => {
     setIsFlipped(!isFlipped);
   };
-  
+
   const handleFavoriteToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
     toggleFavorite(flashcard.id);
   };
   
-  const handlePronunciation = (e: React.MouseEvent, text: string, lang: string) => {
+  const handlePronunciation = (e: React.MouseEvent, text: string, lang: string, speed: number = 1) => {
     e.stopPropagation();
     const synth = window.speechSynthesis;
     const voices = synth.getVoices();
@@ -38,12 +42,61 @@ const FlashcardItem: React.FC<FlashcardItemProps> = ({ flashcard, onSelect }) =>
     }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = lang;
+    utterance.rate = speed; // Set the speech rate
     if (selectedVoice) {
       utterance.voice = selectedVoice;
     }
     synth.speak(utterance);
   };
-  
+
+  // Handle mouse down for press and hold
+  const handleMouseDown = (e: React.MouseEvent, text: string, lang: string) => {
+    e.stopPropagation();
+    setIsHolding(true);
+    
+    // Set timeout for hold detection (500ms)
+    holdTimeoutRef.current = setTimeout(() => {
+      // Play at 50% speed when held
+      handlePronunciation(e, text, lang, 0.5);
+      setIsHolding(false);
+    }, 500);
+  };
+
+  // Handle mouse up
+  const handleMouseUp = (e: React.MouseEvent, text: string, lang: string) => {
+    e.stopPropagation();
+    
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    
+    // If not holding (quick click), play at normal speed
+    if (isHolding) {
+      handlePronunciation(e, text, lang, 1);
+    }
+    
+    setIsHolding(false);
+  };
+
+  // Handle mouse leave to cancel hold
+  const handleMouseLeave = () => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    setIsHolding(false);
+  };
+
+  // Cleanup timeout on unmount
+  React.useEffect(() => {
+    return () => {
+      if (holdTimeoutRef.current) {
+        clearTimeout(holdTimeoutRef.current);
+      }
+    };
+  }, []);
+
   const handleEditClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     navigate(`/flashcards/edit/${flashcard.id}`);
@@ -55,7 +108,7 @@ const FlashcardItem: React.FC<FlashcardItemProps> = ({ flashcard, onSelect }) =>
       deleteFlashcard(flashcard.id);
     }
   };
-  
+
   const getCategories = (): Category[] => {
     if (!flashcard.categoryIds || !Array.isArray(flashcard.categoryIds)) {
       return [];
@@ -64,7 +117,7 @@ const FlashcardItem: React.FC<FlashcardItemProps> = ({ flashcard, onSelect }) =>
       .map((id: string) => categories.find((cat: Category) => cat.id === id))
       .filter((cat: Category | undefined): cat is Category => cat !== undefined);
   };
-  
+
   const categoriesList = getCategories();
   
   const targetTranslation = studyTargetLanguage === 'french' 
@@ -129,22 +182,36 @@ const FlashcardItem: React.FC<FlashcardItemProps> = ({ flashcard, onSelect }) =>
                        <div className="flex items-center justify-center mb-2 break-words">
                          <h2 className="text-xl font-bold text-neutral-800 dark:text-neutral-100 mr-2">{targetTranslation}</h2>
                          <button
-                           onClick={(e) => handlePronunciation(e, targetTranslation || '', targetLang)}
-                           className="p-2 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-colors duration-200"
-                           aria-label={`Pronounce ${targetLangName} translation`}
+                           onMouseDown={(e) => handleMouseDown(e, targetTranslation || '', targetLang)}
+                           onMouseUp={(e) => handleMouseUp(e, targetTranslation || '', targetLang)}
+                           onClick={(e) => { e.stopPropagation(); }}
+                           onMouseLeave={handleMouseLeave}
+                           className={`p-2 rounded-full transition-all duration-200 select-none ${
+                             isHolding 
+                               ? 'bg-orange-500/30 scale-95' 
+                               : 'bg-sky-500/20 hover:bg-sky-500/30'
+                           }`}
+                           aria-label={`Pronounce ${targetLangName} translation (click for normal speed, hold for slow)`}
                          >
-                           <Volume2 size={22} className="text-sky-600" />
+                           <Volume2 size={22} className={isHolding ? "text-orange-600" : "text-sky-600"} />
                          </button>
                        </div>
                        {targetSentence && (
                          <div className="flex items-center justify-center mb-2 break-words">
                            <p className="text-neutral-600 dark:text-neutral-300 italic mr-2">{targetSentence}</p>
-                           <button
-                             onClick={(e) => handlePronunciation(e, targetSentence || '', targetLang)}
-                             className="p-1.5 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-colors duration-200"
-                             aria-label={`Pronounce ${targetLangName} sentence`}
+                          <button
+                            onMouseDown={(e) => handleMouseDown(e, targetSentence || '', targetLang)}
+                            onMouseUp={(e) => handleMouseUp(e, targetSentence || '', targetLang)}
+                            onClick={(e) => { e.stopPropagation(); }}
+                            onMouseLeave={handleMouseLeave}
+                            className={`p-1.5 rounded-full transition-all duration-200 select-none ${
+                              isHolding 
+                                ? 'bg-orange-500/30 scale-95' 
+                                : 'bg-sky-500/20 hover:bg-sky-500/30'
+                            }`}
+                             aria-label={`Pronounce ${targetLangName} sentence (click for normal speed, hold for slow)`}
                            >
-                             <Volume2 size={18} className="text-sky-600" />
+                             <Volume2 size={18} className={isHolding ? "text-orange-600" : "text-sky-600"} />
                            </button>
                          </div>
                        )}
@@ -159,22 +226,36 @@ const FlashcardItem: React.FC<FlashcardItemProps> = ({ flashcard, onSelect }) =>
                  <div className="flex items-center justify-center mb-2 break-words">
                    <h2 className="text-xl font-bold text-neutral-800 dark:text-neutral-100 mr-2">{flashcard.englishWord}</h2>
                    <button
-                     onClick={(e) => handlePronunciation(e, flashcard.englishWord, 'en-US')}
-                     className="p-2 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-colors duration-200"
-                     aria-label="Pronounce word"
+                     onMouseDown={(e) => handleMouseDown(e, flashcard.englishWord, 'en-US')}
+                     onMouseUp={(e) => handleMouseUp(e, flashcard.englishWord, 'en-US')}
+                     onClick={(e) => { e.stopPropagation(); }}
+                     onMouseLeave={handleMouseLeave}
+                     className={`p-2 rounded-full transition-all duration-200 select-none ${
+                       isHolding 
+                         ? 'bg-orange-500/30 scale-95' 
+                         : 'bg-sky-500/20 hover:bg-sky-500/30'
+                     }`}
+                     aria-label="Pronounce word (click for normal speed, hold for slow)"
                    >
-                     <Volume2 size={22} className="text-sky-600" />
+                     <Volume2 size={22} className={isHolding ? "text-orange-600" : "text-sky-600"} />
                    </button>
                  </div>
                  {flashcard.englishSentence && (
                    <div className="flex items-center justify-center mb-2 break-words">
                      <p className="text-neutral-600 dark:text-neutral-300 italic mr-2">{flashcard.englishSentence}</p>
                      <button
-                       onClick={(e) => handlePronunciation(e, flashcard.englishSentence || '', 'en-US')}
-                       className="p-1.5 bg-sky-500/20 hover:bg-sky-500/30 rounded-full transition-colors duration-200"
-                       aria-label="Pronounce sentence"
+                       onMouseDown={(e) => handleMouseDown(e, flashcard.englishSentence || '', 'en-US')}
+                       onMouseUp={(e) => handleMouseUp(e, flashcard.englishSentence || '', 'en-US')}
+                       onClick={(e) => { e.stopPropagation(); }}
+                       onMouseLeave={handleMouseLeave}
+                       className={`p-1.5 rounded-full transition-all duration-200 select-none ${
+                         isHolding 
+                           ? 'bg-orange-500/30 scale-95' 
+                           : 'bg-sky-500/20 hover:bg-sky-500/30'
+                       }`}
+                       aria-label="Pronounce sentence (click for normal speed, hold for slow)"
                      >
-                       <Volume2 size={18} className="text-sky-600" />
+                       <Volume2 size={18} className={isHolding ? "text-orange-600" : "text-sky-600"} />
                      </button>
                    </div>
                  )}

@@ -36,7 +36,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, closeSidebar }) => {
     return <span className="text-xl leading-none">{iconValue}</span>;
   };
 
-  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
 
   const handleCategoryClick = (categoryId: string | null) => {
     setActiveCategory(categoryId === activeCategory ? null : categoryId);
@@ -188,52 +187,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, closeSidebar }) => {
                  </div>
               )}
 
-              <ul className="space-y-1">
-                {/* All Categories Option */}
-                <li className="relative">
-                  <button
-                    className={`flex items-center flex-1 px-3 py-2 rounded-lg transition-colors duration-200 w-full ${
-                      activeCategory === null
-                        ? 'bg-primary-50 dark:bg-primary-800 text-primary-700 dark:text-primary-100 font-medium'
-                        : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-700'
-                    }`}
-                    onClick={() => setShowCategoryDropdown((prev) => !prev)}
-                  >
-                    <span className="mr-3 text-neutral-500 dark:text-neutral-400"><BookOpen size={20} /></span>
-                    {t('allCategories')}
-                    <svg className={`ml-auto w-4 h-4 transition-transform ${showCategoryDropdown ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
-                  </button>
-                  {showCategoryDropdown && (
-                    <ul className="absolute left-0 mt-2 w-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto">
-                      {categories && categories.map((category) => {
-                        const stats = getCategoryStats(category.id);
-                        return (
-                          <li key={category.id}>
-                            <button
-                              className="flex flex-col items-start w-full px-3 py-2 text-left hover:bg-primary-50 dark:hover:bg-primary-900 transition-colors"
-                              onClick={() => {
-                                handleCategoryClick(category.id);
-                                setShowCategoryDropdown(false);
-                              }}
-                            >
-                              <div className="flex items-center w-full">
-                                <span className="mr-3 text-neutral-500 dark:text-neutral-400">{renderIcon(category.icon)}</span>
-                                <span className="font-medium flex-1">{category.name}</span>
-                                <span className="ml-2 text-xs text-primary-500 font-bold">{stats.total}</span>
-                              </div>
-                              <div className="flex flex-wrap gap-1 mt-1">
-                                {Object.entries(stats.levels).filter(([,count])=>count>0).map(([lvl, count]) => (
-                                  <span key={lvl} className="bg-neutral-200 dark:bg-neutral-700 rounded-full px-2 py-0.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200">{lvl}: {count}</span>
-                                ))}
-                              </div>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-              </ul>
+              {/* Categories dropdown removed. Categories are now shown on Home page. */}
             </div>
           </nav>
         </div>

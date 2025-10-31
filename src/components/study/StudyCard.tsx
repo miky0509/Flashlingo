@@ -21,6 +21,10 @@ const StudyCard: React.FC<StudyCardProps> = ({ flashcard, onKnow, onDontKnow, is
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | null>(null);
   
+  // State for managing press and hold
+  const [isHolding, setIsHolding] = useState(false);
+  const holdTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  
   const [{ x, rotate, scale, opacity }, api] = useSpring(() => ({
     x: 0,
     rotate: 0,
@@ -171,6 +175,42 @@ const StudyCard: React.FC<StudyCardProps> = ({ flashcard, onKnow, onDontKnow, is
     }
   }, [flashcard.spanishSentence, flashcard.frenchSentence, studyTargetLanguage]);
 
+  // Press and hold handlers for voice buttons
+  const handleMouseDown = useCallback((text: string, lang: string) => {
+    holdTimeoutRef.current = setTimeout(() => {
+      setIsHolding(true);
+      // Play at slow speed (0.5x) after 500ms hold
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = 0.5;
+      window.speechSynthesis.speak(utterance);
+      holdTimeoutRef.current = null; // Clear the timeout reference after execution
+    }, 500);
+  }, []);
+
+  const handleMouseUp = useCallback((text: string, lang: string) => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+      
+      // If we cleared the timeout, it means we released before 500ms
+      // So play at normal speed
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      window.speechSynthesis.speak(utterance);
+    }
+    
+    setIsHolding(false);
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    setIsHolding(false);
+  }, []);
+
   const categoriesList = (flashcard.categoryIds ?? [])
     .map((id: string) => categories.find((cat: any) => cat.id === id))
     .filter((cat: any) => cat !== undefined);
@@ -264,8 +304,22 @@ const StudyCard: React.FC<StudyCardProps> = ({ flashcard, onKnow, onDontKnow, is
               <div className="text-center select-none">
                 <h2 className="text-2xl font-bold mb-2 select-none">{targetTranslation}</h2>
                 <button
-                  onClick={handlePronounceTargetTranslation}
-                  className="p-3 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-colors"
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    handleMouseDown(targetTranslation, targetLang);
+                  }}
+                  onMouseUp={(e) => {
+                    e.stopPropagation();
+                    handleMouseUp(targetTranslation, targetLang);
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                  onMouseLeave={handleMouseLeave}
+                  className={`p-3 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-all duration-200 ${
+                    isHolding ? 'bg-orange-500/30 scale-110' : ''
+                  }`}
+                  aria-label="Pronounce translation (hold for slow speed)"
                 >
                   <Volume2 size={24} className="text-sky-600" />
                 </button>
@@ -275,25 +329,24 @@ const StudyCard: React.FC<StudyCardProps> = ({ flashcard, onKnow, onDontKnow, is
                 <div className="mt-4 text-center select-none flex flex-row items-center justify-center gap-2">
                   <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-400 mb-2 select-none">{targetSentence}</p>
                   <button
-                    onClick={handlePronounceTargetSentence}
-                    className="p-2.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-colors"
-                    aria-label="Pronounce sentence"
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      handleMouseDown(targetSentence, targetLang);
+                    }}
+                    onMouseUp={(e) => {
+                      e.stopPropagation();
+                      handleMouseUp(targetSentence, targetLang);
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                    }}
+                    onMouseLeave={handleMouseLeave}
+                    className={`p-2.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-all duration-200 ${
+                      isHolding ? 'bg-orange-500/30 scale-110' : ''
+                    }`}
+                    aria-label="Pronounce sentence (hold for slow speed)"
                   >
                     <Volume2 size={20} className="text-sky-600" />
-                  </button>
-                  <button
-                    onClick={e => {
-                      e.stopPropagation();
-                      const utterance = new SpeechSynthesisUtterance(targetSentence);
-                      utterance.lang = targetLang;
-                      utterance.rate = 0.5;
-                      window.speechSynthesis.speak(utterance);
-                    }}
-                    className="p-2.5 rounded-full bg-blue-200 hover:bg-blue-300 transition-colors ml-1"
-                    aria-label="Pronounce sentence slowly"
-                    title="Slow audio"
-                  >
-                    <span role="img" aria-label="slow">🐌</span>
                   </button>
                 </div>
               )}
@@ -384,8 +437,22 @@ const StudyCard: React.FC<StudyCardProps> = ({ flashcard, onKnow, onDontKnow, is
               <div className="text-center select-none">
                 <h2 className="text-2xl font-bold mb-2 select-none">{targetTranslation}</h2>
                 <button
-                  onClick={handlePronounceTargetTranslation}
-                  className="p-3 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-colors"
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    handleMouseDown(targetTranslation, targetLang);
+                  }}
+                  onMouseUp={(e) => {
+                    e.stopPropagation();
+                    handleMouseUp(targetTranslation, targetLang);
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                  onMouseLeave={handleMouseLeave}
+                  className={`p-3 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-all duration-200 ${
+                    isHolding ? 'bg-orange-500/30 scale-110' : ''
+                  }`}
+                  aria-label="Pronounce translation (hold for slow speed)"
                 >
                   <Volume2 size={24} className="text-sky-600" />
                 </button>
@@ -395,25 +462,24 @@ const StudyCard: React.FC<StudyCardProps> = ({ flashcard, onKnow, onDontKnow, is
                 <div className="mt-4 text-center select-none flex flex-row items-center justify-center gap-2">
                   <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-400 mb-2 select-none">{targetSentence}</p>
                   <button
-                    onClick={handlePronounceTargetSentence}
-                    className="p-2.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-colors"
-                    aria-label="Pronounce sentence"
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      handleMouseDown(targetSentence, targetLang);
+                    }}
+                    onMouseUp={(e) => {
+                      e.stopPropagation();
+                      handleMouseUp(targetSentence, targetLang);
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                    }}
+                    onMouseLeave={handleMouseLeave}
+                    className={`p-2.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-all duration-200 ${
+                      isHolding ? 'bg-orange-500/30 scale-110' : ''
+                    }`}
+                    aria-label="Pronounce sentence (hold for slow speed)"
                   >
                     <Volume2 size={20} className="text-sky-600" />
-                  </button>
-                  <button
-                    onClick={e => {
-                      e.stopPropagation();
-                      const utterance = new SpeechSynthesisUtterance(targetSentence);
-                      utterance.lang = targetLang;
-                      utterance.rate = 0.5;
-                      window.speechSynthesis.speak(utterance);
-                    }}
-                    className="p-2.5 rounded-full bg-blue-200 hover:bg-blue-300 transition-colors ml-1"
-                    aria-label="Pronounce sentence slowly"
-                    title="Slow audio"
-                  >
-                    <span role="img" aria-label="slow">🐌</span>
                   </button>
                 </div>
               )}

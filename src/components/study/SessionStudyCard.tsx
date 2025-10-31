@@ -43,6 +43,12 @@ const SessionStudyCard: React.FC<SessionStudyCardProps> = ({
   const [recognizedText, setRecognizedText] = useState('');
   const [feedback, setFeedback] = useState<'none' | 'success' | 'fail'>('none');
   let recognitionRef = useRef<any>(null);
+  
+  // State for managing press and hold
+  const [isHolding, setIsHolding] = useState(false);
+  const holdTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // Track active touch to avoid duplicate mouse/touch firing on mobile
+  const isTouchingRef = useRef(false);
   const [frontLearning, setFrontLearning] = useState<boolean>(() => {
     const saved = localStorage.getItem('frontLearning');
     return saved ? saved === 'true' : true; // default: learning language al frente
@@ -342,6 +348,52 @@ const SessionStudyCard: React.FC<SessionStudyCardProps> = ({
     }
   }, [currentCard, studyTargetLanguage]);
 
+  // Press and hold handlers for voice buttons
+  const handleMouseDown = useCallback((text: string, lang: string) => {
+    holdTimeoutRef.current = setTimeout(() => {
+      setIsHolding(true);
+      // Play at slow speed (0.5x) after 500ms hold
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = 0.5;
+      try {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        console.error('[AUDIO] speak slow failed', err);
+      }
+      holdTimeoutRef.current = null; // Clear the timeout reference after execution
+    }, 500);
+  }, []);
+
+  const handleMouseUp = useCallback((text: string, lang: string) => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+      
+      // If we cleared the timeout, it means we released before 500ms
+      // So play at normal speed
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      try {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        console.error('[AUDIO] speak normal failed', err);
+      }
+    }
+    
+    setIsHolding(false);
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    setIsHolding(false);
+  }, []);
+
   // If the user exits the session early, discard all pending progress
   const handleExitSession = useCallback(() => {
     pendingProgress.current = {};
@@ -518,36 +570,18 @@ const SessionStudyCard: React.FC<SessionStudyCardProps> = ({
   // Determina el modo de la sesión
   const sessionMode = session.mode || 'default';
 
-  // --------- Cálculo del idioma frontal/trasero basado en preferencia ---------
-  const learningWord = studyTargetLanguage === 'spanish'
-    ? currentCard?.spanishTranslation || ''
-    : studyTargetLanguage === 'french'
-    ? currentCard?.frenchTranslation || ''
-    : '';
-
-  const learningSentence = studyTargetLanguage === 'spanish'
-    ? currentCard?.spanishSentence || ''
-    : studyTargetLanguage === 'french'
-    ? currentCard?.frenchSentence || ''
-    : '';
-
-  const learningLang = studyTargetLanguage === 'spanish'
-    ? 'es-ES'
-    : studyTargetLanguage === 'french'
-    ? 'fr-FR'
-    : '';
+  // --------- Back side should ALWAYS show target language content ---------
+  // Use the already-computed target values to avoid any ambiguity
+  const targetLangCode = studyTargetLanguage === 'spanish' ? 'es-ES' : 'fr-FR';
 
   const englishWordOnly = currentCard?.englishWord || '';
   const englishSentenceOnly = currentCard?.englishSentence || '';
 
-  // Fixed logic:
-  // frontLearning=true ("Start: Front"): front shows Spanish, back shows English
-  // frontLearning=false ("Start: Back"): front shows English, back shows Spanish
-  const showLearningLanguage = frontLearning ? !isFlipped : isFlipped;
-  
-  let word = showLearningLanguage ? learningWord : englishWordOnly;
-  let sentence = showLearningLanguage ? learningSentence : englishSentenceOnly;
-  let lang = showLearningLanguage ? learningLang : 'en-US';
+  // Back side shows target language (translation/sentence). Front shows English.
+  const showLearningLanguage = isFlipped;
+  const word = showLearningLanguage ? (targetTranslation || '') : englishWordOnly;
+  const sentence = showLearningLanguage ? (targetSentence || '') : englishSentenceOnly;
+  const lang = showLearningLanguage ? targetLangCode : 'en-US';
   
   // Remove the image mode override that was breaking "Start: Back" mode
   // The base logic above already handles frontLearning preference correctly
@@ -656,64 +690,104 @@ const SessionStudyCard: React.FC<SessionStudyCardProps> = ({
               <h2 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 select-none truncate card-title">{word}</h2>
               </div>
             )}
+            {isFlipped && (!word || word.trim() === '') && (
+              <div className="text-center select-none">
+                <p className="text-sm text-neutral-500 dark:text-neutral-400 italic">No Translation Available</p>
+              </div>
+            )}
           <div className="text-center select-none flex flex-row items-center justify-center gap-2 mt-6">
+            {word && (
             <button
+              onMouseDown={(e) => {
+                e.stopPropagation();
+                if (isTouchingRef.current) return; // prevent duplicate on mobile
+                handleMouseDown(word, lang);
+              }}
+              onMouseUp={(e) => {
+                e.stopPropagation();
+                if (isTouchingRef.current) return; // prevent duplicate on mobile
+                handleMouseUp(word, lang);
+              }}
               onClick={(e) => {
                 e.stopPropagation();
-                const utterance = new SpeechSynthesisUtterance(word);
-                utterance.lang = lang;
-                window.speechSynthesis.speak(utterance);
               }}
-              className="p-3 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-colors audio-button"
-              aria-label="Pronounce word"
+              onTouchStart={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                isTouchingRef.current = true;
+                handleMouseDown(word, lang);
+              }}
+              onTouchEnd={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                handleMouseUp(word, lang);
+                setTimeout(() => { isTouchingRef.current = false; }, 100);
+              }}
+              onTouchCancel={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                handleMouseLeave();
+                isTouchingRef.current = false;
+              }}
+              onMouseLeave={handleMouseLeave}
+              className={`p-3 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-all duration-200 audio-button ${
+                isHolding ? 'bg-orange-500/30 scale-110' : ''
+              }`}
+              aria-label="Pronounce word (hold for slow speed)"
             >
               <Volume2 size={24} className="text-sky-600" />
             </button>
-            <button
-              onClick={e => {
-                e.stopPropagation();
-                const utterance = new SpeechSynthesisUtterance(word);
-                utterance.lang = lang;
-                utterance.rate = 0.5;
-                window.speechSynthesis.speak(utterance);
-              }}
-              className="p-3 rounded-full bg-blue-200 hover:bg-blue-300 transition-colors ml-1 audio-button"
-              aria-label="Pronounce word slowly"
-              title="Slow audio"
-            >
-              <span role="img" aria-label="slow">🐌</span>
-            </button>
+            )}
           </div>
-            {sentence && sessionMode !== 'image' && (
+            {sentence && (sessionMode !== 'image' || isFlipped) && (
             <div className="mt-4 text-center select-none flex flex-row items-center justify-center gap-2 sentence-container">
               <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-400 mb-1 sm:mb-2 select-none break-words">{showText ? sentence : ''}</p>
               <button
+                onMouseDown={(e) => {
+                  e.stopPropagation();
+                  if (isTouchingRef.current) return;
+                  handleMouseDown(sentence, lang);
+                }}
+                onMouseUp={(e) => {
+                  e.stopPropagation();
+                  if (isTouchingRef.current) return;
+                  handleMouseUp(sentence, lang);
+                }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  const utterance = new SpeechSynthesisUtterance(sentence);
-                  utterance.lang = lang;
-                  window.speechSynthesis.speak(utterance);
                 }}
-                className="p-2.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-colors audio-button"
-                aria-label="Pronounce sentence"
+                onTouchStart={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  isTouchingRef.current = true;
+                  handleMouseDown(sentence, lang);
+                }}
+                onTouchEnd={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  handleMouseUp(sentence, lang);
+                  setTimeout(() => { isTouchingRef.current = false; }, 100);
+                }}
+                onTouchCancel={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  handleMouseLeave();
+                  isTouchingRef.current = false;
+                }}
+                onMouseLeave={handleMouseLeave}
+                className={`p-2.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 transition-all duration-200 audio-button ${
+                  isHolding ? 'bg-orange-500/30 scale-110' : ''
+                }`}
+                aria-label="Pronounce sentence (hold for slow speed)"
               >
                 <Volume2 size={20} className="text-sky-600" />
               </button>
-              <button
-                onClick={e => {
-                  e.stopPropagation();
-                  const utterance = new SpeechSynthesisUtterance(sentence);
-                  utterance.lang = lang;
-                  utterance.rate = 0.5;
-                  window.speechSynthesis.speak(utterance);
-                }}
-                className="p-2.5 rounded-full bg-blue-200 hover:bg-blue-300 transition-colors ml-1 audio-button"
-                aria-label="Pronounce sentence slowly"
-                title="Slow audio"
-              >
-                <span role="img" aria-label="slow">🐌</span>
-              </button>
             </div>
+            )}
+            {isFlipped && (!sentence || sentence.trim() === '') && (
+              <div className="mt-2 text-center select-none">
+                <p className="text-sm text-neutral-500 dark:text-neutral-400 italic">No sentence available</p>
+              </div>
             )}
           {/* Botones de acción + instrucciones */}
           <div className="w-full">

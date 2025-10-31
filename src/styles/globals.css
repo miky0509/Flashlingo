@@ -17,8 +17,10 @@
   color: #fecaca;
 }
 
-/* FORCE PORTRAIT ORIENTATION - AGGRESSIVE APPROACH */
-@media screen and (orientation: landscape) {
+/* FORCE PORTRAIT ORIENTATION - MOBILE ONLY
+   Previously applied to all landscape screens and caused blank pages on desktop.
+   Limit this aggressive rotation to small devices only. */
+@media screen and (orientation: landscape) and (max-width: 480px) {
   html {
     transform: rotate(90deg);
     transform-origin: center center;

@@ -45,11 +45,12 @@ export default defineConfig({
   },
   server: {
     host: '0.0.0.0',
-    port: 5174,
-    strictPort: true,
+    port: 5187,
+    strictPort: false,
     hmr: {
-      host: '0.0.0.0',
-      port: 5173,
+      host: 'localhost',
+      clientPort: 5187,
+      port: 5187,
       protocol: 'ws'
     },
     watch: {
